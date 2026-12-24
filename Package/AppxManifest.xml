@@ -15,7 +15,7 @@
   </Resources>
   <Applications>
     <Application Id="WakeOnLanWidget" Executable="WakeOnLanWidget.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Wake on LAN Widget" Description="Rechner im Netzwerk per Wake on LAN starten – direkt aus dem Windows-Widget-Board" Square44x44Logo="Assets\Logo44.png" Square150x150Logo="Assets\Logo150.png" BackgroundColor="transparent" />
+      <uap:VisualElements DisplayName="Wake on LAN Widget" Description="ms-resource:AppDescription" Square44x44Logo="Assets\Logo44.png" Square150x150Logo="Assets\Logo150.png" BackgroundColor="transparent" />
       <Extensions>
         <com:Extension Category="windows.comServer">
           <com:ComServer>
@@ -35,7 +35,7 @@
                   <CreateInstance ClassId="7c3e9a52-4b1d-4f6e-9a8c-2d5b61e0f3a7" />
                 </Activation>
                 <Definitions>
-                  <Definition Id="WakeOnLan" DisplayName="Wake on LAN" Description="Start computers on your network" AllowMultiple="true" IsCustomizable="true">
+                  <Definition Id="WakeOnLan" DisplayName="Wake on LAN" Description="ms-resource:WidgetDescription" AllowMultiple="true" IsCustomizable="true">
                     <Capabilities>
                       <Capability>
                         <Size Name="small" />
@@ -52,14 +52,14 @@
                         <Icon Path="Assets\WidgetIcon-Dark.png" />
                       </Icons>
                       <Screenshots>
-                        <Screenshot Path="Assets\PickerPreview-Dark.png" DisplayAltText="Geräteliste mit Online-Status und Starten-Schaltfläche" />
+                        <Screenshot Path="Assets\PickerPreview-Dark.png" DisplayAltText="ms-resource:PickerAltText" />
                       </Screenshots>
                       <DarkMode>
                         <Icons>
                           <Icon Path="Assets\WidgetIcon-Dark.png" />
                         </Icons>
                         <Screenshots>
-                          <Screenshot Path="Assets\PickerPreview-Dark.png" DisplayAltText="Geräteliste mit Online-Status und Starten-Schaltfläche" />
+                          <Screenshot Path="Assets\PickerPreview-Dark.png" DisplayAltText="ms-resource:PickerAltText" />
                         </Screenshots>
                       </DarkMode>
                       <LightMode>
@@ -67,7 +67,7 @@
                           <Icon Path="Assets\WidgetIcon-Light.png" />
                         </Icons>
                         <Screenshots>
-                          <Screenshot Path="Assets\PickerPreview-Light.png" DisplayAltText="Geräteliste mit Online-Status und Starten-Schaltfläche" />
+                          <Screenshot Path="Assets\PickerPreview-Light.png" DisplayAltText="ms-resource:PickerAltText" />
                         </Screenshots>
                       </LightMode>
                     </ThemeResources>

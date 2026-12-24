@@ -33,7 +33,10 @@ static class DeviceStore
         if (PackageInfo.FamilyName() != null) return plain;
         try
         {
-            string? packaged = Directory.GetDirectories(Path.Combine(local, "Packages"), "WakeOnLanWidget_*")
+            // Development package or the Store package.
+            string packages = Path.Combine(local, "Packages");
+            string? packaged = Directory.GetDirectories(packages, "WakeOnLanWidget_*")
+                .Concat(Directory.GetDirectories(packages, "*.WakeonLANWOL-WindowsWidget_*"))
                 .Select(package => Path.Combine(package, "LocalCache", "Local", "WakeOnLanWidget"))
                 .FirstOrDefault(Directory.Exists);
             return packaged ?? plain;

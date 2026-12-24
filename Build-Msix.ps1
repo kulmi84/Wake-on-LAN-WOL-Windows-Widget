@@ -14,6 +14,7 @@ param(
     [string]$IdentityName = 'WakeOnLanWidget',
     [string]$Publisher = 'CN=WakeOnLanWidget-Dev',
     [string]$PublisherDisplayName = 'Marcin Kulmaczewski',
+    [string]$DisplayName = 'Wake on LAN Widget',
     [version]$PackageVersion = '1.0.0.0',
     [ValidateSet('x64', 'arm64')][string]$Architecture = 'x64',
     [switch]$Install,
@@ -108,7 +109,20 @@ if ($render.ExitCode) { throw 'Vorschaubilder konnten nicht erstellt werden.' }
 
 $layoutAssets = Join-Path $layout 'Assets'
 [void][IO.Directory]::CreateDirectory($layoutAssets)
-Copy-Item (Join-Path $assetFolder '*.png') $layoutAssets
+Copy-Item (Join-Path $assetFolder '*.png') $layoutAssets -Exclude 'PickerPreview-*.png'
+# Picker screenshots in both languages; Windows picks the one matching its display language.
+foreach ($language in 'de-DE', 'en-US') {
+    $previewFolder = Join-Path $artifacts "preview-$language"
+    [void][IO.Directory]::CreateDirectory($previewFolder)
+    $env:WOL_LANG = $language.Substring(0, 2)
+    $render = Start-Process -FilePath (Join-Path $layout 'WakeOnLanWidget.exe') -ArgumentList '--render-preview', "`"$previewFolder`"" -PassThru -Wait
+    if ($render.ExitCode) { throw 'Vorschaubilder konnten nicht erstellt werden.' }
+    foreach ($theme in 'Dark', 'Light') {
+        Copy-Item (Join-Path $previewFolder "PickerPreview-$theme.png") (Join-Path $layoutAssets "PickerPreview-$theme.language-$language.png")
+    }
+}
+Remove-Item Env:WOL_LANG
+Copy-Item (Join-Path $root 'Package\Strings') $layout -Recurse
 Copy-Item (Join-Path $root 'MDI-LICENSE.txt'), (Join-Path $root 'MDI-NOTICE.txt') $layout
 
 # Windows registers a development package only with a higher version than the installed one;
@@ -127,7 +141,20 @@ $manifest.Package.Identity.SetAttribute('Publisher', $Publisher)
 $manifest.Package.Identity.SetAttribute('ProcessorArchitecture', $Architecture)
 $manifest.Package.Identity.SetAttribute('Version', $PackageVersion.ToString(4))
 $manifest.Package.Properties.PublisherDisplayName = $PublisherDisplayName
+$manifest.Package.Properties.DisplayName = $DisplayName
+$manifest.Package.Applications.Application.VisualElements.SetAttribute('DisplayName', $DisplayName)
 $manifest.Save((Join-Path $layout 'AppxManifest.xml'))
+
+# resources.pri: German and English texts (ms-resource:) and picker screenshots.
+$sdkBin = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Windows Kits\10\bin'
+$makePri = Get-ChildItem $sdkBin -Filter makepri.exe -Recurse -ErrorAction SilentlyContinue |
+    Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+if (-not $makePri) { throw 'MakePri.exe aus dem Windows SDK fehlt.' }
+$priConfig = Join-Path $artifacts 'priconfig.xml'
+$log = & $makePri createconfig /cf $priConfig /dq de-DE_en-US /pv 10.0.0 /o
+if ($LASTEXITCODE) { throw ("priconfig fehlgeschlagen.`n" + ($log -join "`n")) }
+$log = & $makePri new /pr $layout /cf $priConfig /mn (Join-Path $layout 'AppxManifest.xml') /of (Join-Path $layout 'resources.pri') /o
+if ($LASTEXITCODE) { throw ("resources.pri fehlgeschlagen.`n" + ($log -join "`n")) }
 
 if ($Install) {
     Add-AppxPackage -Register (Join-Path $layout 'AppxManifest.xml') -ForceApplicationShutdown -ForceUpdateFromAnyVersion
