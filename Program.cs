@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Windows.Widgets.Providers;
 using WinRT;
@@ -130,8 +130,10 @@ static class WidgetDiagnostics
 
 static class UiText
 {
-    internal static readonly bool English =
-        System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "de";
+    // WOL_LANG=en or =de overrides the Windows language, for screenshots of the other language.
+    internal static readonly bool English = Environment.GetEnvironmentVariable("WOL_LANG") is { Length: > 0 } language
+        ? language != "de"
+        : System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "de";
 
     internal static string Get(string german, string english) => English ? english : german;
 }

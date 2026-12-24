@@ -110,18 +110,18 @@ static class PreviewImage
             g.DrawString("•••", boardTitle, brush, new RectangleF(pad, 10 * s, bitmap.Width - 2 * pad, 20 * s), right);
         }
         using (var brush = new SolidBrush(look.Subtle))
-            g.DrawString(power ? "2 von 3 online" : "1 von 3 online", smallFont, brush, pad, 40 * s);
+            g.DrawString(power ? UiText.Get("2 von 3 online", "2 of 3 online") : UiText.Get("1 von 3 online", "1 of 3 online"), smallFont, brush, pad, 40 * s);
 
         var rows = new (string Name, string Kind, DeviceStatus Status, string Detail, string? Button)[]
         {
-            ("Büro-PC", "computer", DeviceStatus.Online, "Online", null),
-            ("NAS", "nas", DeviceStatus.Offline, "Offline", "Starten"),
-            ("Gaming-PC", "computer", DeviceStatus.Waking, "Wird gestartet …", "Erneut")
+            (UiText.Get("Büro-PC", "Office PC"), "computer", DeviceStatus.Online, "Online", null),
+            ("NAS", "nas", DeviceStatus.Offline, "Offline", UiText.Get("Starten", "Start")),
+            ("Gaming-PC", "computer", DeviceStatus.Waking, UiText.Get("Wird gestartet …", "Starting …"), UiText.Get("Erneut", "Retry"))
         };
         if (power)
-            rows = [("Büro-PC", "computer", DeviceStatus.Online, "Online", null),
+            rows = [(UiText.Get("Büro-PC", "Office PC"), "computer", DeviceStatus.Online, "Online", null),
                 ("Server", "server", DeviceStatus.Online, "Online", null),
-                ("NAS", "nas", DeviceStatus.Offline, "Offline", "Starten")];
+                ("NAS", "nas", DeviceStatus.Offline, "Offline", UiText.Get("Starten", "Start"))];
         float y = 66 * s;
         float tileHeight = 66 * s;
         foreach (var row in rows)

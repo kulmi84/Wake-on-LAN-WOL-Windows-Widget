@@ -205,9 +205,9 @@ static class NetworkScanner
         var results = new List<ScanResult>
         {
             new([IPAddress.Parse("192.168.1.1")], ["AA:BB:CC:00:00:01"], "router", broadcast, true, false),
-            new([IPAddress.Parse("192.168.1.20")], ["AA:BB:CC:00:00:20"], "Büro-PC", broadcast, true, false),
+            new([IPAddress.Parse("192.168.1.20")], ["AA:BB:CC:00:00:20"], UiText.Get("Büro-PC", "Office-PC"), broadcast, true, false),
             new([IPAddress.Parse("192.168.1.30"), IPAddress.Parse("192.168.1.31")], ["AA:BB:CC:00:00:30", "AA:BB:CC:00:00:31"], "NAS", broadcast, true, false),
-            new([IPAddress.Parse("192.168.1.40")], ["AA:BB:CC:00:00:40"], "Drucker", broadcast, true, false),
+            new([IPAddress.Parse("192.168.1.40")], ["AA:BB:CC:00:00:40"], UiText.Get("Drucker", "Printer"), broadcast, true, false),
             new([IPAddress.Parse("192.168.1.50")], ["AA:BB:CC:00:00:50"], "Laptop", broadcast, true, false),
             new([IPAddress.Parse("192.168.1.60")], ["AA:BB:CC:00:00:60"], "Mediaserver", broadcast, true, false),
             new([IPAddress.Parse("192.168.1.70")], ["AA:BB:CC:00:00:70", "AA:BB:CC:00:00:71"], "SRV-HOST01", broadcast, false, true)
