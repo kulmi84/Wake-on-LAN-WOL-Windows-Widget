@@ -60,6 +60,8 @@ sealed class WidgetProvider : IWidgetProvider, IWidgetProvider2
         else WidgetDiagnostics.Record("Settings opened");
     }
     readonly ConcurrentDictionary<string, SemaphoreSlim> widgetUpdates = new();
+    // CustomState of each widget as last known, so updates do not query the widget service.
+    readonly ConcurrentDictionary<string, string> states = new();
     readonly ConcurrentDictionary<string, DateTime> wakingUntil = new();
     readonly Timer refresh;
     readonly Timer reload;
@@ -103,6 +105,7 @@ sealed class WidgetProvider : IWidgetProvider, IWidgetProvider2
             WidgetDiagnostics.Record($"Recovering {widgets.Length} widgets");
             foreach (var info in widgets)
             {
+                states.TryAdd(info.WidgetContext.Id, info.CustomState ?? "");
                 active[info.WidgetContext.Id] = info.WidgetContext.Size;
                 RememberSize(info.WidgetContext, "recover");
                 QueueUpdate(info.WidgetContext.Id);
@@ -114,13 +117,19 @@ sealed class WidgetProvider : IWidgetProvider, IWidgetProvider2
     public void CreateWidget(WidgetContext context)
     {
         WidgetDiagnostics.Record("CreateWidget");
+        // A new widget has no state yet. Asking the widget service for it while the host is still
+        // adding the widget can stall the board, so nothing here calls back into the service.
+        states[context.Id] = "";
         active[context.Id] = context.Size;
         RememberSize(context, "create");
+        // First card right away, without waiting for the reachability checks; the full one follows.
+        Schedule(context.Id, () => UpdateAsync(context.Id, probe: false));
         QueueUpdate(context.Id);
     }
 
     public void DeleteWidget(string widgetId, string customState)
     {
+        states.TryRemove(widgetId, out _);
         active.TryRemove(widgetId, out _);
         boardSizes.TryRemove(widgetId, out _);
         widgetUpdates.TryRemove(widgetId, out _);
@@ -257,7 +266,7 @@ sealed class WidgetProvider : IWidgetProvider, IWidgetProvider2
         });
     }
 
-    async Task UpdateAsync(string id, string? newState = null, string? error = null)
+    async Task UpdateAsync(string id, string? newState = null, string? error = null, bool probe = true)
     {
         if (!active.TryGetValue(id, out var size)) return;
         if (boardSizes.TryGetValue(id, out var board)) size = board;
@@ -276,13 +285,16 @@ sealed class WidgetProvider : IWidgetProvider, IWidgetProvider2
 
         foreach (var expired in wakingUntil.Where(entry => entry.Value <= DateTime.UtcNow).ToArray())
             wakingUntil.TryRemove(expired);
-        var statuses = await Task.WhenAll(shown.Take(capacity).Select(device =>
-            Reachability.StatusAsync(device, wakingUntil.TryGetValue(device.Id, out var until) ? until : null)));
+        var statuses = probe
+            ? await Task.WhenAll(shown.Take(capacity).Select(device =>
+                Reachability.StatusAsync(device, wakingUntil.TryGetValue(device.Id, out var until) ? until : null)))
+            : shown.Take(capacity).Select(_ => DeviceStatus.Unknown).ToArray();
         foreach (var (device, status) in shown.Zip(statuses))
             if (status == DeviceStatus.Online) wakingUntil.TryRemove(device.Id, out _);
 
         var card = new WidgetCard(compact: false);
-        card.Header(statuses.Count(status => status == DeviceStatus.Online), statuses.Length);
+        // No online count on the first card: nothing has been checked yet.
+        card.Header(statuses.Count(status => status == DeviceStatus.Online), probe ? statuses.Length : 0);
         if (devices.Count == 0)
         {
             card.Message(UiText.Get("Noch keine Geräte angelegt.", "No devices yet."));
@@ -306,11 +318,18 @@ sealed class WidgetProvider : IWidgetProvider, IWidgetProvider2
         var request = new WidgetUpdateRequestOptions(id) { Template = card.Template, Data = card.Data };
         if (newState != null) request.CustomState = newState;
         WidgetManager.GetDefault().UpdateWidget(request);
+        if (newState != null) states[id] = newState;
     }
 
-    static string ReadCustomState(string id)
+    string ReadCustomState(string id)
     {
-        try { return WidgetManager.GetDefault().GetWidgetInfo(id)?.CustomState ?? ""; }
+        if (states.TryGetValue(id, out var known)) return known;
+        try
+        {
+            string state = WidgetManager.GetDefault().GetWidgetInfo(id)?.CustomState ?? "";
+            states.TryAdd(id, state);
+            return states[id];
+        }
         catch (Exception error)
         {
             WidgetDiagnostics.Record("Reading widget state failed", error);
