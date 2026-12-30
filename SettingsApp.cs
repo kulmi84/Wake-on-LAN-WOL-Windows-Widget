@@ -404,7 +404,15 @@ sealed class SettingsForm : Form
         layout.Controls.Add(hint, 0, 1);
         layout.Controls.Add(frame, 0, 2);
         layout.Controls.Add(buttons, 0, 3);
-        layout.Controls.Add(status, 0, 4);
+        // Status on the left, version on the right.
+        var footer = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2, RowCount = 1, Margin = new Padding(0) };
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        var version = Theme.Label(AppVersion.Display, subtle: true);
+        version.Margin = new Padding(12, 10, 0, 0);
+        footer.Controls.Add(status, 0, 0);
+        footer.Controls.Add(version, 1, 0);
+        layout.Controls.Add(footer, 0, 4);
         Controls.Add(layout);
 
         ReloadList();

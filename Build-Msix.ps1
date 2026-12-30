@@ -121,6 +121,11 @@ foreach ($language in 'de-DE', 'en-US') {
         Copy-Item (Join-Path $previewFolder "PickerPreview-$theme.png") (Join-Path $layoutAssets "PickerPreview-$theme.language-$language.png")
     }
 }
+# The widget board opens the manifest's screenshot path as a plain file. Without a file of exactly
+# that name it crashes when a widget is added, so the English images also go in unqualified.
+foreach ($theme in 'Dark', 'Light') {
+    Copy-Item (Join-Path $artifacts "preview-en-US\PickerPreview-$theme.png") (Join-Path $layoutAssets "PickerPreview-$theme.png")
+}
 Remove-Item Env:WOL_LANG
 Copy-Item (Join-Path $root 'Package\Strings') $layout -Recurse
 Copy-Item (Join-Path $root 'MDI-LICENSE.txt'), (Join-Path $root 'MDI-NOTICE.txt') $layout
